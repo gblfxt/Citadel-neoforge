@@ -1,7 +1,10 @@
 package com.github.alexthe666.citadel.server.item;
 
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.Block;
 
 public class CustomToolMaterial implements Tier {
     private final String name;
@@ -11,6 +14,7 @@ public class CustomToolMaterial implements Tier {
     private final float speed;
     private final int enchantability;
     private Ingredient ingredient = null;
+    private TagKey<Block> incorrectBlocksForDrops = BlockTags.INCORRECT_FOR_IRON_TOOL;
 
     public CustomToolMaterial(String name, int harvestLevel, int durability, float damage, float speed, int enchantability) {
         this.name = name;
@@ -19,6 +23,14 @@ public class CustomToolMaterial implements Tier {
         this.damage = damage;
         this.speed = speed;
         this.enchantability = enchantability;
+        // Map harvest level to appropriate incorrect blocks tag
+        this.incorrectBlocksForDrops = switch (harvestLevel) {
+            case 0 -> BlockTags.INCORRECT_FOR_WOODEN_TOOL;
+            case 1 -> BlockTags.INCORRECT_FOR_STONE_TOOL;
+            case 2 -> BlockTags.INCORRECT_FOR_IRON_TOOL;
+            case 3 -> BlockTags.INCORRECT_FOR_DIAMOND_TOOL;
+            default -> harvestLevel >= 4 ? BlockTags.INCORRECT_FOR_NETHERITE_TOOL : BlockTags.INCORRECT_FOR_IRON_TOOL;
+        };
     }
 
     public String getName() {
@@ -41,8 +53,8 @@ public class CustomToolMaterial implements Tier {
     }
 
     @Override
-    public int getLevel() {
-        return harvestLevel;
+    public TagKey<Block> getIncorrectBlocksForDrops() {
+        return incorrectBlocksForDrops;
     }
 
     @Override
@@ -57,5 +69,15 @@ public class CustomToolMaterial implements Tier {
 
     public void setRepairMaterial(Ingredient ingredient) {
         this.ingredient = ingredient;
+    }
+
+    public void setIncorrectBlocksForDrops(TagKey<Block> tag) {
+        this.incorrectBlocksForDrops = tag;
+    }
+
+    // Keep for compatibility - maps to incorrect blocks
+    @Deprecated
+    public int getLevel() {
+        return harvestLevel;
     }
 }

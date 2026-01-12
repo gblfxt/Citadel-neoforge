@@ -3,36 +3,34 @@ package com.github.alexthe666.citadel.server.message;
 import com.github.alexthe666.citadel.Citadel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+public record SyncClientTickRateMessage(CompoundTag compound) implements CustomPacketPayload {
 
-public class SyncClientTickRateMessage {
-    private final CompoundTag compound;
+    public static final Type<SyncClientTickRateMessage> TYPE = new Type<>(Citadel.prefix("sync_tick_rate"));
 
-    public SyncClientTickRateMessage(CompoundTag compound) {
-        this.compound = compound;
-    }
-
-    public static void write(SyncClientTickRateMessage message, FriendlyByteBuf packetBuffer) {
-        PacketBufferUtils.writeTag(packetBuffer, message.compound);
-    }
-
-    public static SyncClientTickRateMessage read(FriendlyByteBuf packetBuffer) {
-        return new SyncClientTickRateMessage(PacketBufferUtils.readTag(packetBuffer));
-    }
-
-    public static class Handler {
-
-        public static void handle(final SyncClientTickRateMessage message, Supplier<NetworkEvent.Context> context) {
-            context.get().setPacketHandled(true);
-            context.get().enqueueWork(() -> {
-                if (context.get().getDirection().getReceptionSide() == LogicalSide.CLIENT) {
-                    Citadel.PROXY.handleClientTickRatePacket(message.compound);
-
-                }
-            });
+    public static final StreamCodec<FriendlyByteBuf, SyncClientTickRateMessage> STREAM_CODEC = new StreamCodec<>() {
+        @Override
+        public SyncClientTickRateMessage decode(FriendlyByteBuf buf) {
+            return new SyncClientTickRateMessage(PacketBufferUtils.readTag(buf));
         }
+
+        @Override
+        public void encode(FriendlyByteBuf buf, SyncClientTickRateMessage message) {
+            PacketBufferUtils.writeTag(buf, message.compound());
+        }
+    };
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    public static void handle(SyncClientTickRateMessage message, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            Citadel.PROXY.handleClientTickRatePacket(message.compound());
+        });
     }
 }

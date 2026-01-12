@@ -2,36 +2,29 @@ package com.github.alexthe666.citadel.server.message;
 
 import com.github.alexthe666.citadel.Citadel;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+public record AnimationMessage(int entityID, int index) implements CustomPacketPayload {
 
-public class AnimationMessage {
+    public static final Type<AnimationMessage> TYPE = new Type<>(Citadel.prefix("animation"));
 
-    private final int entityID;
-    private final int index;
+    public static final StreamCodec<FriendlyByteBuf, AnimationMessage> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.INT, AnimationMessage::entityID,
+            ByteBufCodecs.INT, AnimationMessage::index,
+            AnimationMessage::new
+    );
 
-    public AnimationMessage(int entityID, int index) {
-        this.entityID = entityID;
-        this.index = index;
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
-    public static class Handler {
-        public Handler() {
-        }
-
-        public static void handle(AnimationMessage message, Supplier<NetworkEvent.Context> context) {
-            Citadel.PROXY.handleAnimationPacket(message.entityID, message.index);
-            context.get().setPacketHandled(true);
-        }
-    }
-
-    public static AnimationMessage read(FriendlyByteBuf buf) {
-        return new AnimationMessage(buf.readInt(), buf.readInt());
-    }
-
-    public static void write(AnimationMessage message, FriendlyByteBuf buf) {
-        buf.writeInt(message.entityID);
-        buf.writeInt(message.index);
+    public static void handle(AnimationMessage message, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            Citadel.PROXY.handleAnimationPacket(message.entityID(), message.index());
+        });
     }
 }

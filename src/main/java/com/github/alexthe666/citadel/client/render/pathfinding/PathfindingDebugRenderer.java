@@ -17,8 +17,11 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class PathfindingDebugRenderer {
-    public static final RenderBuffers renderBuffers = new RenderBuffers();
-    private static final MultiBufferSource.BufferSource renderBuffer = renderBuffers.bufferSource();
+    // RenderBuffers now requires an int parameter in 1.21
+    // Using Minecraft's render buffers instead
+    private static MultiBufferSource.BufferSource getRenderBuffer() {
+        return Minecraft.getInstance().renderBuffers().bufferSource();
+    }
     /**
      * Set of visited nodes.
      */
@@ -83,8 +86,8 @@ public class PathfindingDebugRenderer {
 
             final VertexConsumer buffer = ctx.bufferSource.getBuffer(WorldRenderMacros.LINES);
 
-            buffer.vertex(lineMatrix, 0.5f, 0.5f, 0.5f).color(0.75F, 0.75F, 0.75F, 1.0F).endVertex();
-            buffer.vertex(lineMatrix, pdx / 0.25f, pdy / 0.25f, pdz / 0.25f).color(0.75F, 0.75F, 0.75F, 1.0F).endVertex();
+            buffer.addVertex(lineMatrix, 0.5f, 0.5f, 0.5f).setColor(0.75F, 0.75F, 0.75F, 1.0F);
+            buffer.addVertex(lineMatrix, pdx / 0.25f, pdy / 0.25f, pdz / 0.25f).setColor(0.75F, 0.75F, 0.75F, 1.0F);
         }
 
         ctx.poseStack.popPose();

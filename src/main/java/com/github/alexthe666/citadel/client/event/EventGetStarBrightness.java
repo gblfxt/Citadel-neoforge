@@ -1,13 +1,13 @@
 package com.github.alexthe666.citadel.client.event;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.ICancellableEvent;
 
 @OnlyIn(Dist.CLIENT)
-@Event.HasResult
-public class EventGetStarBrightness extends Event {
+public class EventGetStarBrightness extends Event implements ICancellableEvent {
     private final ClientLevel clientLevel;
     private float brightness;
     private final float partialTicks;

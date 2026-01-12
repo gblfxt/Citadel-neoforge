@@ -1,7 +1,10 @@
 package com.github.alexthe666.citadel.server.generation;
 
 import com.github.alexthe666.citadel.Citadel;
+import com.github.alexthe666.citadel.mixin.BiomeConditionSourceAccessor;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 
 import javax.annotation.Nullable;
@@ -72,8 +75,10 @@ public class SurfaceRulesManager {
     public static Map<String, SurfaceRules.RuleSource> getOverworldRulesByBiomeForTerrablender(boolean vanilla) {
         Map<String, SurfaceRules.RuleSource> map = new HashMap<>();
         for (SurfaceRules.RuleSource ruleSource : OVERWORLD_REGISTRY) {
-            if (ruleSource instanceof SurfaceRules.TestRuleSource testRuleSource && testRuleSource.ifTrue() instanceof SurfaceRules.BiomeConditionSource biomeRule && !biomeRule.biomes.isEmpty()) {
-                String namespace = biomeRule.biomes.get(0).location().getNamespace();
+            if (ruleSource instanceof SurfaceRules.TestRuleSource testRuleSource && testRuleSource.ifTrue() instanceof SurfaceRules.BiomeConditionSource biomeRule) {
+                List<Holder<Biome>> biomes = ((BiomeConditionSourceAccessor) (Object) biomeRule).getBiomes();
+                if (biomes.isEmpty()) continue;
+                String namespace = biomes.get(0).unwrapKey().map(k -> k.location().getNamespace()).orElse("minecraft");
                 boolean vanillaBiome = namespace.equals("minecraft");
 
                 if (vanilla && vanillaBiome) {

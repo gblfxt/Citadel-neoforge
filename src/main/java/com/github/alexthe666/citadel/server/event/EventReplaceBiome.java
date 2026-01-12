@@ -6,11 +6,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.ICancellableEvent;
 
-@Event.HasResult
 @Deprecated(since = "2.6.0")
-public class EventReplaceBiome extends Event {
+public class EventReplaceBiome extends Event implements ICancellableEvent {
 
     public Holder<Biome> biomeToGenerate;
     public ExpandedBiomeSource biomeSource;

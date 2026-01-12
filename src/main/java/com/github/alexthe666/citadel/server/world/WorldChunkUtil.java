@@ -3,11 +3,12 @@ package com.github.alexthe666.citadel.server.world;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
  * Class which has world related util functions like chunk load checks
@@ -34,10 +35,11 @@ public class WorldChunkUtil {
      * @return true if loaded
      */
     public static boolean isChunkLoaded(final LevelAccessor world, final int x, final int z) {
-        if (world.getChunkSource() instanceof ServerChunkCache) {
-            final ChunkHolder holder = ((ServerChunkCache) world.getChunkSource()).chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));
+        if (world.getChunkSource() instanceof ServerChunkCache serverChunkCache) {
+            final ChunkHolder holder = serverChunkCache.chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));
             if (holder != null) {
-                return holder.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().isPresent();
+                // In 1.21, check the chunk's full status instead of using Either
+                return holder.getFullStatus() == FullChunkStatus.FULL;
             }
 
             return false;

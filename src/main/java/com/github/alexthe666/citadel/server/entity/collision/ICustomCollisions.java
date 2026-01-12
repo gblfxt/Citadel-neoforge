@@ -4,6 +4,8 @@ import com.google.common.collect.ImmutableList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
@@ -19,6 +21,15 @@ public interface ICustomCollisions {
     /*
         Override Entity#getAllowedMovement with entity method
      */
+
+    // Helper to get step height - in 1.21 it's an attribute for LivingEntity, default 0.6 for most entities
+    static float getStepHeight(Entity entity) {
+        if (entity instanceof LivingEntity living) {
+            return (float) living.getAttributeValue(Attributes.STEP_HEIGHT);
+        }
+        return 0.6F; // Default step height
+    }
+
     static Vec3 getAllowedMovementForEntity(Entity entity, Vec3 vecIN) {
         AABB aabb = entity.getBoundingBox();
         List<VoxelShape> list = entity.level().getEntityCollisions(entity, aabb.expandTowards(vecIN));
@@ -27,10 +38,11 @@ public interface ICustomCollisions {
         boolean flag1 = vecIN.y != vec3.y;
         boolean flag2 = vecIN.z != vec3.z;
         boolean flag3 = entity.onGround() || flag1 && vecIN.y < 0.0D;
-        if (entity.getStepHeight() > 0.0F && flag3 && (flag || flag2)) {
-            Vec3 vec31 = collideBoundingBox2(entity, new Vec3(vecIN.x, entity.getStepHeight(), vecIN.z), aabb, entity.level(), list);
-            Vec3 vec32 = collideBoundingBox2(entity, new Vec3(0.0D, entity.getStepHeight(), 0.0D), aabb.expandTowards(vecIN.x, 0.0D, vecIN.z), entity.level(), list);
-            if (vec32.y < (double) entity.getStepHeight()) {
+        float stepHeight = getStepHeight(entity);
+        if (stepHeight > 0.0F && flag3 && (flag || flag2)) {
+            Vec3 vec31 = collideBoundingBox2(entity, new Vec3(vecIN.x, stepHeight, vecIN.z), aabb, entity.level(), list);
+            Vec3 vec32 = collideBoundingBox2(entity, new Vec3(0.0D, stepHeight, 0.0D), aabb.expandTowards(vecIN.x, 0.0D, vecIN.z), entity.level(), list);
+            if (vec32.y < (double) stepHeight) {
                 Vec3 vec33 = collideBoundingBox2(entity, new Vec3(vecIN.x, 0.0D, vecIN.z), aabb.move(vec32), entity.level(), list).add(vec32);
                 if (vec33.horizontalDistanceSqr() > vec31.horizontalDistanceSqr()) {
                     vec31 = vec33;

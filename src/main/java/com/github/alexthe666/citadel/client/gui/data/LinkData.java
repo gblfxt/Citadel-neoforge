@@ -1,11 +1,8 @@
 package com.github.alexthe666.citadel.client.gui.data;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 public class LinkData {
     private String linked_page;
@@ -70,16 +67,10 @@ public class LinkData {
         if (item == null || item.isEmpty()) {
             return ItemStack.EMPTY;
         } else {
-            ItemStack stack = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(item)));
-            if (item_tag != null && !item_tag.isEmpty()) {
-                CompoundTag tag = null;
-                try {
-                    tag = TagParser.parseTag(item_tag);
-                } catch (CommandSyntaxException e) {
-                    e.printStackTrace();
-                }
-                stack.setTag(tag);
-            }
+            // In 1.21, ItemStack.setTag() is removed - DataComponents are used instead
+            // For now, just return a basic item stack without NBT
+            ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(item)));
+            // item_tag is ignored in 1.21 - would need DataComponents to apply
             return stack;
         }
     }

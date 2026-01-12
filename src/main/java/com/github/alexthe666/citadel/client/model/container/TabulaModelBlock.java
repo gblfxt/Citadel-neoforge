@@ -8,8 +8,8 @@ import com.google.gson.*;
 import net.minecraft.client.renderer.block.model.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -205,7 +205,7 @@ public class TabulaModelBlock {
             }
 
             List<ItemOverride> list1 = this.getItemOverrides(p_deserialize_3_, jsonobject);
-            ResourceLocation resourcelocation = s.isEmpty() ? null : new ResourceLocation(s);
+            ResourceLocation resourcelocation = s.isEmpty() ? null : ResourceLocation.parse(s);
             return new TabulaModelBlock(resourcelocation, list, map, flag, true, itemcameratransforms, list1);
         }
 

@@ -4,8 +4,8 @@ import com.github.alexthe666.citadel.client.gui.data.*;
 import com.google.gson.*;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.util.GsonHelper;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import java.io.Reader;
 import java.io.StringReader;

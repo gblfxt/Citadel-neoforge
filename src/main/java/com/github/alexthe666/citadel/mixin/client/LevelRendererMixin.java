@@ -13,8 +13,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -84,9 +83,9 @@ public class LevelRendererMixin {
     )
     private int citadel_getTeamColor(Entity entity) {
         EventGetOutlineColor event = new EventGetOutlineColor(entity, entity.getTeamColor());
-        MinecraftForge.EVENT_BUS.post(event);
+        NeoForge.EVENT_BUS.post(event);
         int color = entity.getTeamColor();
-        if (event.getResult() == Event.Result.ALLOW) {
+        if (event.isCanceled()) {
             color = event.getColor();
         }
         return color;

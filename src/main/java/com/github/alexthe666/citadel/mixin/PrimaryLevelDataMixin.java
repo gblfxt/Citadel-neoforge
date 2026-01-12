@@ -2,6 +2,7 @@ package com.github.alexthe666.citadel.mixin;
 
 import com.github.alexthe666.citadel.CitadelConstants;
 import com.github.alexthe666.citadel.server.generation.NoiseGeneratorSettingsAccessor;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -9,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -38,8 +40,11 @@ public class PrimaryLevelDataMixin {
         Registry<LevelStem> registry = registryAccess.registryOrThrow(Registries.LEVEL_STEM);
         if (registry.containsKey(LevelStem.OVERWORLD)) {
             LevelStem levelstem = registry.get(LevelStem.OVERWORLD);
-            if (levelstem.generator() instanceof NoiseBasedChunkGenerator noiseBasedChunkGenerator && noiseBasedChunkGenerator.settings.isBound() && (Object) noiseBasedChunkGenerator.settings.get() instanceof NoiseGeneratorSettingsAccessor accessor) {
-                accessor.onSaveData(saving);
+            if (levelstem.generator() instanceof NoiseBasedChunkGenerator noiseBasedChunkGenerator) {
+                Holder<NoiseGeneratorSettings> settings = ((NoiseBasedChunkGeneratorAccessor) noiseBasedChunkGenerator).citadel_getSettings();
+                if (settings.isBound() && (Object) settings.value() instanceof NoiseGeneratorSettingsAccessor accessor) {
+                    accessor.onSaveData(saving);
+                }
             }
         }
     }

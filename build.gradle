@@ -1,104 +1,74 @@
-buildscript {
-    repositories {
-        maven { url = 'https://maven.minecraftforge.net' }
-        maven {
-            url = 'https://repo.spongepowered.org/repository/maven-public/'
-            content { includeGroup "org.spongepowered" }
-        }
-        mavenCentral()
-        gradlePluginPortal()
-        jcenter()
-    }
-    dependencies {
-        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '5.1.+', changing: true
-        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
-    }
-}
-
 plugins {
-    id 'java'
+    id 'java-library'
+    id 'eclipse'
     id 'idea'
-    id 'com.github.johnrengelman.shadow' version '7.1.2'
+    id 'maven-publish'
+    id 'net.neoforged.gradle.userdev' version '7.0.165'
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
 }
 
-apply plugin: 'com.github.johnrengelman.shadow'
-apply plugin: 'net.minecraftforge.gradle'
-apply plugin: 'eclipse'
-apply plugin: 'maven-publish'
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+
+minecraft {
+    accessTransformers {
+        file('src/main/resources/META-INF/accesstransformer.cfg')
+    }
+}
+
+runs {
+    configureEach {
+        systemProperty 'forge.logging.markers', 'REGISTRIES'
+        systemProperty 'forge.logging.console.level', 'debug'
+        modSource project.sourceSets.main
+    }
+
+    client {
+        systemProperty 'forge.enabledGameTestNamespaces', mod_id
+    }
+
+    server {
+        systemProperty 'forge.enabledGameTestNamespaces', mod_id
+        argument '--nogui'
+    }
+
+    gameTestServer {
+        systemProperty 'forge.enabledGameTestNamespaces', mod_id
+    }
+
+    data {
+        arguments.addAll '--mod', mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 configurations {
     shade
     library
     library.extendsFrom(shade)
-    minecraftLibrary.extendsFrom(library)
+    runtimeClasspath.extendsFrom library
+    all*.exclude group: 'net.sourceforge.jaad', module:'jcodec'
 }
 
-version = "${mod_version}-${mc_version}"
-group = "com.tfar.${modid}" // http://maven.apache.org/guides/mini/guide-naming-conventions.html
-archivesBaseName = "${modid}"
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
-
-println('Java: ' + System.getProperty('java.version') + ' JVM: ' + System.getProperty('java.vm.version') + '(' + System.getProperty('java.vendor') + ') Arch: ' + System.getProperty('os.arch'))
-minecraft {
-    mappings channel: 'official', version: '1.20.1'
-    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
-    runs {
-        client {
-            properties 'mixin.env.remapRefMap': 'true'
-            property 'mixin.env.refMapRemappingFile', "${project.projectDir}/build/createSrgToMcp/output.srg"
-            workingDirectory project.file('run')
-            arg "-mixin.config="+archivesBaseName+".mixins.json"
-            property 'forge.logging.console.level', 'debug'
-
-            mods {
-                citadel {
-                    source sourceSets.main
-                }
-            }
-        }
-
-        server {
-            properties 'mixin.env.remapRefMap': 'true'
-            property 'mixin.env.refMapRemappingFile', "${project.projectDir}/build/createSrgToMcp/output.srg"
-            workingDirectory project.file('run')
-            arg "-mixin.config="+archivesBaseName+".mixins.json"
-
-
-            property 'forge.logging.console.level', 'debug'
-
-            mods {
-                citadel {
-                    source sourceSets.main
-                }
-            }
-        }
-
-        data {
-            workingDirectory project.file('run')
-            properties 'mixin.env.remapRefMap': 'true'
-            property 'mixin.env.refMapRemappingFile', "${project.projectDir}/build/createSrgToMcp/output.srg"
-            property 'forge.logging.console.level', 'debug'
-            args '--mod', 'examplemod', '--all', '--output', file('src/generated/resources/'), '--existing', sourceSets.main.resources.srcDirs[0]
-            mods {
-                citadel {
-                    source sourceSets.main
-                }
-            }
-        }
-    }
-}
-
-repositories{
+repositories {
+    mavenLocal()
     mavenCentral()
     maven {
-        // location of the maven that hosts JEI files
         name = "Progwml6 maven"
         url = "https://dvs1.progwml6.com/files/maven/"
     }
     maven {
-        // location of a maven mirror for JEI files, as a fallback
         name = "ModMaven"
-        url = "https://modmaven.k-4u.nl"
+        url = "https://modmaven.dev"
     }
     maven {
         name = "CurseMaven"
@@ -108,89 +78,96 @@ repositories{
         }
     }
     maven {
-        //maven for all github project releases
         url "https://jitpack.io"
     }
 }
 
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.20.1-47.0.34'
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-    //jaadec fork by yours truly to decode mp4 audio
+    implementation "net.neoforged:neoforge:${neo_version}"
+
+    // JAADec for MP4 audio decoding
     shade ('com.github.AlexModGuy:JAADec:master-SNAPSHOT') {
         ['commons-logging', 'org.slf4j'].each {
             exclude group: "$it"
         }
     }
-    //jcodec for decoding mp4 video
+
+    // JCodec for MP4 video decoding
     shade ('org.jcodec:jcodec:0.2.5') {
         exclude group: 'net.sourceforge.jaad.aac'
         ['commons-logging', 'org.slf4j', 'net.sourceforge.jaad.aac'].each {
             exclude group: "$it"
         }
     }
-    compileOnly(fg.deobf("curse.maven:terrablender-563928:4590487"))
-//    runtimeOnly(fg.deobf("curse.maven:terrablender-563928:4590487"))
 }
 
-configurations {
-    all*.exclude group: 'net.sourceforge.jaad', module:'jcodec'
-}
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            pack_format_number     : pack_format_number,
+            data_pack_format_number: data_pack_format_number,
+    ]
+    inputs.properties replaceProperties
 
-sourceSets {
-    main.resources.srcDirs += 'src/generated/resources'
-}
-
-
-jar {
-    classifier 'slim'
-    afterEvaluate {
-        configurations.shade.each { dep ->
-            from(project.zipTree(dep)){
-                exclude 'META-INF', 'META-INF/**'
-            }
-        }
-
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties
     }
 }
-// Example for how to get properties into the manifest for reading by the runtime..
+
 jar {
     duplicatesStrategy 'exclude'
     manifest {
         attributes([
-                "Specification-Title": "${modid}",
-                "Specification-Vendor": "citadel",
-                "Specification-Version": "1", // We are version 1 of ourselves
-                "Implementation-Title": project.name,
-                "Implementation-Version": "${version}",
-                "Implementation-Vendor" :"citadel",
-                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-                "MixinConfigs": "${modid}.mixins.json"
+            "Specification-Title"     : mod_id,
+            "Specification-Vendor"    : mod_authors,
+            "Specification-Version"   : "1",
+            "Implementation-Title"    : project.name,
+            "Implementation-Version"  : mod_version,
+            "Implementation-Vendor"   : mod_authors,
+            "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
         ])
     }
 }
 
-
-//builds the jar with shadowed dependencies
 shadowJar {
-    classifier ''
+    archiveClassifier = ''
     configurations = [project.configurations.shade]
     duplicatesStrategy 'exclude'
     relocate 'net.sourceforge.jaad', 'com.github.alexthe666.citadel.repack.jaad'
     relocate 'org.jcodec', 'com.github.alexthe666.citadel.repack.jcodec'
-    finalizedBy 'reobfShadowJar'
 }
 
-apply plugin: 'org.spongepowered.mixin'
+assemble.dependsOn shadowJar
 
-mixin {
-    add sourceSets.main, "${modid}.refmap.json"
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            url "file://${project.projectDir}/mcmodsrepo"
+        }
+    }
 }
 
-assemble.dependsOn(shadowJar)
-
-reobf {
-    shadowJar {}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }
 
-jar.finalizedBy('reobfJar')
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

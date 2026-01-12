@@ -1,7 +1,8 @@
 package com.github.alexthe666.citadel.client.event;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.ICancellableEvent;
 
 public class EventRenderSplashText extends Event {
     private String splashText;
@@ -31,8 +32,7 @@ public class EventRenderSplashText extends Event {
         return guiGraphics;
     }
 
-    @Event.HasResult
-    public static class Pre extends EventRenderSplashText {
+    public static class Pre extends EventRenderSplashText implements ICancellableEvent {
 
         private int splashTextColor;
 
@@ -50,8 +50,7 @@ public class EventRenderSplashText extends Event {
         }
     }
 
-    @Event.HasResult
-    public static class Post extends EventRenderSplashText {
+    public static class Post extends EventRenderSplashText implements ICancellableEvent {
 
         public Post(String splashText, GuiGraphics guiGraphics, float partialTicks) {
             super(splashText, guiGraphics, partialTicks);

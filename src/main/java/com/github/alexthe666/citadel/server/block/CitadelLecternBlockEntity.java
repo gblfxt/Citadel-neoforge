@@ -2,13 +2,13 @@ package com.github.alexthe666.citadel.server.block;
 
 import com.github.alexthe666.citadel.Citadel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -130,19 +130,21 @@ public class CitadelLecternBlockEntity extends BlockEntity implements Clearable,
         return this.hasBook() ? 1 : 0;
     }
 
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.loadAdditional(tag, provider);
         if (tag.contains("Book", 10)) {
-            this.book = ItemStack.of(tag.getCompound("Book"));
+            this.book = ItemStack.parseOptional(provider, tag.getCompound("Book"));
         } else {
             this.book = ItemStack.EMPTY;
         }
     }
 
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.saveAdditional(tag, provider);
         if (!this.getBook().isEmpty()) {
-            tag.put("Book", this.getBook().save(new CompoundTag()));
+            tag.put("Book", this.getBook().save(provider));
         }
     }
 
@@ -158,8 +160,9 @@ public class CitadelLecternBlockEntity extends BlockEntity implements Clearable,
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    public CompoundTag getUpdateTag() {
-        return this.saveWithoutMetadata();
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+        return this.saveWithoutMetadata(provider);
     }
 
     public Component getDisplayName() {

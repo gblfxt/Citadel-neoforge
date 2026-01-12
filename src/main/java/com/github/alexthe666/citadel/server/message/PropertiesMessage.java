@@ -4,49 +4,53 @@ import com.github.alexthe666.citadel.Citadel;
 import com.github.alexthe666.citadel.server.entity.CitadelEntityData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+public record PropertiesMessage(String propertyID, CompoundTag compound, int entityID) implements CustomPacketPayload {
 
-public class PropertiesMessage {
-    private final String propertyID;
-    private final CompoundTag compound;
-    private final int entityID;
+    public static final Type<PropertiesMessage> TYPE = new Type<>(Citadel.prefix("properties"));
 
-    public PropertiesMessage(String propertyID, CompoundTag compound, int entityID) {
-        this.propertyID = propertyID;
-        this.compound = compound;
-        this.entityID = entityID;
-    }
-
-    public static void write(PropertiesMessage message, FriendlyByteBuf packetBuffer) {
-        PacketBufferUtils.writeUTF8String(packetBuffer, message.propertyID);
-        PacketBufferUtils.writeTag(packetBuffer, message.compound);
-        packetBuffer.writeInt(message.entityID);
-    }
-
-    public static PropertiesMessage read(FriendlyByteBuf packetBuffer) {
-        return new PropertiesMessage(PacketBufferUtils.readUTF8String(packetBuffer), PacketBufferUtils.readTag(packetBuffer), packetBuffer.readInt());
-    }
-
-    public static class Handler {
-
-        public static void handle(final PropertiesMessage message, Supplier<NetworkEvent.Context> context) {
-            context.get().setPacketHandled(true);
-            context.get().enqueueWork(() -> {
-                if (context.get().getDirection().getReceptionSide() == LogicalSide.CLIENT) {
-                    Citadel.PROXY.handlePropertiesPacket(message.propertyID, message.compound, message.entityID);
-                } else {
-                    Entity e = context.get().getSender().level().getEntity(message.entityID);
-                    if (e instanceof LivingEntity && (message.propertyID.equals("CitadelPatreonConfig") || message.propertyID.equals("CitadelTagUpdate"))) {
-                        CitadelEntityData.setCitadelTag((LivingEntity) e, message.compound);
-
-                    }
-                }
-            });
+    public static final StreamCodec<FriendlyByteBuf, PropertiesMessage> STREAM_CODEC = new StreamCodec<>() {
+        @Override
+        public PropertiesMessage decode(FriendlyByteBuf buf) {
+            return new PropertiesMessage(
+                    PacketBufferUtils.readUTF8String(buf),
+                    PacketBufferUtils.readTag(buf),
+                    buf.readInt()
+            );
         }
+
+        @Override
+        public void encode(FriendlyByteBuf buf, PropertiesMessage message) {
+            PacketBufferUtils.writeUTF8String(buf, message.propertyID());
+            PacketBufferUtils.writeTag(buf, message.compound());
+            buf.writeInt(message.entityID());
+        }
+    };
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    public static void handleClient(PropertiesMessage message, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            Citadel.PROXY.handlePropertiesPacket(message.propertyID(), message.compound(), message.entityID());
+        });
+    }
+
+    public static void handleServer(PropertiesMessage message, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (context.player() != null) {
+                Entity e = context.player().level().getEntity(message.entityID());
+                if (e instanceof LivingEntity && (message.propertyID().equals("CitadelPatreonConfig") || message.propertyID().equals("CitadelTagUpdate"))) {
+                    CitadelEntityData.setCitadelTag((LivingEntity) e, message.compound());
+                }
+            }
+        });
     }
 }

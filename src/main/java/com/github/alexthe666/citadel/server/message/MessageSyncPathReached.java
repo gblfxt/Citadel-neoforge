@@ -1,68 +1,56 @@
 package com.github.alexthe666.citadel.server.message;
 
+import com.github.alexthe666.citadel.Citadel;
 import com.github.alexthe666.citadel.client.render.pathfinding.PathfindingDebugRenderer;
 import com.github.alexthe666.citadel.server.entity.pathfinding.raycoms.MNode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.function.Supplier;
 
 /**
  * Message to sync the reached positions over to the client for rendering.
  */
-public class MessageSyncPathReached {
-    /**
-     * Set of reached positions.
-     */
-    public Set<BlockPos> reached = new HashSet<>();
+public record MessageSyncPathReached(Set<BlockPos> reached) implements CustomPacketPayload {
 
-    /**
-     * Create the message to send a set of positions over to the client side.
-     */
-    public MessageSyncPathReached(final Set<BlockPos> reached) {
-        super();
-        this.reached = reached;
-    }
+    public static final Type<MessageSyncPathReached> TYPE = new Type<>(Citadel.prefix("sync_path_reached"));
 
-    public void write(final FriendlyByteBuf buf) {
-        buf.writeInt(reached.size());
-        for (final BlockPos node : reached) {
-            buf.writeBlockPos(node);
+    public static final StreamCodec<FriendlyByteBuf, MessageSyncPathReached> STREAM_CODEC = new StreamCodec<>() {
+        @Override
+        public MessageSyncPathReached decode(FriendlyByteBuf buf) {
+            int size = buf.readInt();
+            Set<BlockPos> reached = new HashSet<>();
+            for (int i = 0; i < size; i++) {
+                reached.add(buf.readBlockPos());
+            }
+            return new MessageSyncPathReached(reached);
         }
 
+        @Override
+        public void encode(FriendlyByteBuf buf, MessageSyncPathReached message) {
+            buf.writeInt(message.reached().size());
+            for (BlockPos node : message.reached()) {
+                buf.writeBlockPos(node);
+            }
+        }
+    };
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
-    public static MessageSyncPathReached read(final FriendlyByteBuf buf) {
-        int size = buf.readInt();
-        Set<BlockPos> reached = new HashSet<>();
-        for (int i = 0; i < size; i++) {
-            reached.add(buf.readBlockPos());
-        }
-        return new MessageSyncPathReached(reached);
-    }
-
-    public static class Handler {
-        public Handler() {
-        }
-
-        public static boolean handle(MessageSyncPathReached message, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                contextSupplier.get().setPacketHandled(true);
-
-                if (contextSupplier.get().getDirection() == NetworkDirection.PLAY_TO_CLIENT) {
-                    for (final MNode node : PathfindingDebugRenderer.lastDebugNodesPath) {
-                        if (message.reached.contains(node.pos)) {
-                            node.setReachedByWorker(true);
-                        }
-                    }
+    public static void handle(MessageSyncPathReached message, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            for (MNode node : PathfindingDebugRenderer.lastDebugNodesPath) {
+                if (message.reached().contains(node.pos)) {
+                    node.setReachedByWorker(true);
                 }
-
-            });
-            return true;
-        }
+            }
+        });
     }
 }

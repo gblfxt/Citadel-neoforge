@@ -1,7 +1,7 @@
 package com.github.alexthe666.citadel.compat;
 
 import com.github.alexthe666.citadel.Citadel;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 public class ModCompatBridge {
 
@@ -11,11 +11,12 @@ public class ModCompatBridge {
         Must be executed after all mods that require citadel have been loaded
      */
     public static void afterAllModsLoaded(){
-        if (ModList.get().isLoaded("terrablender")) {
-            Citadel.LOGGER.info("adding citadel surface rules via terrablender...");
-            com.github.alexthe666.citadel.compat.terrablender.TerrablenderCompat.setup();
-            terrablender = true;
-        }
+        // TerrablenderCompat removed for 1.21.1 - Terrablender not available for this version
+        // if (ModList.get().isLoaded("terrablender")) {
+        //     Citadel.LOGGER.info("adding citadel surface rules via terrablender...");
+        //     com.github.alexthe666.citadel.compat.terrablender.TerrablenderCompat.setup();
+        //     terrablender = true;
+        // }
     }
 
     public static boolean usingTerrablender(){

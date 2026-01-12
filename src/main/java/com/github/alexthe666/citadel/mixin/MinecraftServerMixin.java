@@ -1,7 +1,6 @@
 package com.github.alexthe666.citadel.mixin;
 
 import com.github.alexthe666.citadel.CitadelConstants;
-import com.github.alexthe666.citadel.ServerProxy;
 import com.github.alexthe666.citadel.server.world.ModifiableTickRateServer;
 import com.mojang.datafixers.DataFixer;
 import net.minecraft.server.MinecraftServer;
@@ -24,14 +23,6 @@ public abstract class MinecraftServerMixin implements ModifiableTickRateServer {
 
     private long modifiedMsPerTick = -1;
     private long masterMs;
-
-    @Inject(
-            method = "Lnet/minecraft/server/MinecraftServer;<init>(Ljava/lang/Thread;Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/server/packs/repository/PackRepository;Lnet/minecraft/server/WorldStem;Ljava/net/Proxy;Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/server/Services;Lnet/minecraft/server/level/progress/ChunkProgressListenerFactory;)V",
-            at = @At("TAIL")
-    )
-    private void citadel_init(Thread thread, LevelStorageSource.LevelStorageAccess levelStorageAccess, PackRepository packRepository, WorldStem worldStem, Proxy proxy, DataFixer dataFixer, Services services, ChunkProgressListenerFactory chunkProgressListenerFactory, CallbackInfo ci) {
-        ServerProxy.setMinecraftServer((MinecraftServer) (Object) (this));
-    }
 
     @Inject(
             method = {"Lnet/minecraft/server/MinecraftServer;runServer()V"},

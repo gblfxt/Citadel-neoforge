@@ -28,6 +28,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
+import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.concurrent.ExecutionException;
@@ -80,6 +81,60 @@ public class AdvancedPathNavigate extends AbstractAdvancedPathNavigate {
     private float width = 1;
 
     private float height = 1;
+
+    // Reflection-based field access to avoid mixin issues
+    private static Field entityWidthField;
+    private static Field entityHeightField;
+    private static Field entityDepthField;
+    private static boolean fieldsInitialized = false;
+
+    private static void initFields() {
+        if (fieldsInitialized) return;
+        try {
+            entityWidthField = NodeEvaluator.class.getDeclaredField("entityWidth");
+            entityWidthField.setAccessible(true);
+            entityHeightField = NodeEvaluator.class.getDeclaredField("entityHeight");
+            entityHeightField.setAccessible(true);
+            entityDepthField = NodeEvaluator.class.getDeclaredField("entityDepth");
+            entityDepthField.setAccessible(true);
+            fieldsInitialized = true;
+        } catch (NoSuchFieldException e) {
+            Citadel.LOGGER.error("Failed to initialize NodeEvaluator fields for reflection", e);
+        }
+    }
+
+    private static void setEntityWidth(NodeEvaluator eval, int value) {
+        initFields();
+        if (entityWidthField != null) {
+            try {
+                entityWidthField.setInt(eval, value);
+            } catch (IllegalAccessException e) {
+                Citadel.LOGGER.error("Failed to set entityWidth", e);
+            }
+        }
+    }
+
+    private static void setEntityHeight(NodeEvaluator eval, int value) {
+        initFields();
+        if (entityHeightField != null) {
+            try {
+                entityHeightField.setInt(eval, value);
+            } catch (IllegalAccessException e) {
+                Citadel.LOGGER.error("Failed to set entityHeight", e);
+            }
+        }
+    }
+
+    private static void setEntityDepth(NodeEvaluator eval, int value) {
+        initFields();
+        if (entityDepthField != null) {
+            try {
+                entityDepthField.setInt(eval, value);
+            } catch (IllegalAccessException e) {
+                Citadel.LOGGER.error("Failed to set entityDepth", e);
+            }
+        }
+    }
 
     public enum MovementType {
         WALKING,
@@ -242,14 +297,17 @@ public class AdvancedPathNavigate extends AbstractAdvancedPathNavigate {
 
     @Override
     public void tick() {
-        if (overrideDefaultDimensions) {
-            nodeEvaluator.entityWidth = Mth.floor(width + 1.0F);
-            nodeEvaluator.entityHeight = Mth.floor(height + 1.0F);
-            nodeEvaluator.entityDepth = Mth.floor(width + 1.0F);
-        } else {
-            nodeEvaluator.entityWidth = Mth.floor(ourEntity.getBbWidth() + 1.0F);
-            nodeEvaluator.entityHeight = Mth.floor(ourEntity.getBbHeight() + 1.0F);
-            nodeEvaluator.entityDepth = Mth.floor(ourEntity.getBbWidth() + 1.0F);
+        // Use reflection to set nodeEvaluator dimensions instead of mixin accessor
+        if (nodeEvaluator != null) {
+            if (overrideDefaultDimensions) {
+                setEntityWidth(nodeEvaluator, Mth.floor(width + 1.0F));
+                setEntityHeight(nodeEvaluator, Mth.floor(height + 1.0F));
+                setEntityDepth(nodeEvaluator, Mth.floor(width + 1.0F));
+            } else {
+                setEntityWidth(nodeEvaluator, Mth.floor(ourEntity.getBbWidth() + 1.0F));
+                setEntityHeight(nodeEvaluator, Mth.floor(ourEntity.getBbHeight() + 1.0F));
+                setEntityDepth(nodeEvaluator, Mth.floor(ourEntity.getBbWidth() + 1.0F));
+            }
         }
         if (desiredPosTimeout > 0) {
             if (desiredPosTimeout-- <= 0) {

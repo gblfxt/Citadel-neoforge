@@ -1,13 +1,13 @@
 package com.github.alexthe666.citadel.client.event;
 
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.ICancellableEvent;
 
 @OnlyIn(Dist.CLIENT)
-@Event.HasResult
-public class EventGetOutlineColor extends Event {
+public class EventGetOutlineColor extends Event implements ICancellableEvent {
     private Entity entityIn;
     private int color;
 

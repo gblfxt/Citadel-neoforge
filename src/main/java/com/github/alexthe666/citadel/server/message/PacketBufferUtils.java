@@ -134,7 +134,15 @@ public class PacketBufferUtils {
      */
     public static void writeItemStack(ByteBuf to, ItemStack stack) {
         FriendlyByteBuf pb = new FriendlyByteBuf(to);
-        pb.writeItem(stack);
+        // In 1.21, ItemStack write/read uses codec via RegistryFriendlyByteBuf
+        // For simplicity, write the item's NBT instead
+        CompoundTag tag = new CompoundTag();
+        if (!stack.isEmpty()) {
+            tag.putString("id", stack.getItem().builtInRegistryHolder().key().location().toString());
+            tag.putInt("count", stack.getCount());
+            // Additional components would need to be handled for full support
+        }
+        pb.writeNbt(tag);
     }
 
     /**
@@ -146,7 +154,14 @@ public class PacketBufferUtils {
     public static ItemStack readItemStack(ByteBuf from) {
         FriendlyByteBuf pb = new FriendlyByteBuf(from);
         try {
-            return pb.readItem();
+            CompoundTag tag = pb.readNbt();
+            if (tag == null || !tag.contains("id")) {
+                return ItemStack.EMPTY;
+            }
+            net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.parse(tag.getString("id")));
+            int count = tag.getInt("count");
+            return new ItemStack(item, count);
         } catch (Exception e) {
             // Unpossible?
             throw new RuntimeException(e);

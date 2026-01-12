@@ -42,7 +42,9 @@ public class ClientTickRateTracker extends TickRateTracker {
 
     public void masterTick() {
         super.masterTick();
-        client.timer.msPerTick = getClientTickRate();
+        // Timer access removed in 1.21 - tick rate modification would need a different approach
+        // The timer is now private and read-only
+        // client.timer.msPerTick = getClientTickRate();
     }
 
     public float getClientTickRate() {

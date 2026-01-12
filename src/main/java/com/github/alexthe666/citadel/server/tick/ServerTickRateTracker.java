@@ -1,6 +1,6 @@
 package com.github.alexthe666.citadel.server.tick;
 
-import com.github.alexthe666.citadel.Citadel;
+import com.github.alexthe666.citadel.server.message.CitadelNetwork;
 import com.github.alexthe666.citadel.server.message.SyncClientTickRateMessage;
 import com.github.alexthe666.citadel.server.tick.modifier.TickRateModifier;
 import com.github.alexthe666.citadel.server.tick.modifier.TickRateModifierType;
@@ -41,11 +41,11 @@ public class ServerTickRateTracker extends TickRateTracker {
 
     @Override
     protected void sync() {
-        Citadel.sendMSGToAll(new SyncClientTickRateMessage(toTag()));
+        CitadelNetwork.sendMSGToAll(new SyncClientTickRateMessage(toTag()));
     }
 
     public int getServerTickLengthMs() {
-        int i = MinecraftServer.MS_PER_TICK;
+        int i = 50; // Default MS_PER_TICK (20 TPS)
         for (TickRateModifier modifier : tickRateModifierList) {
             if (modifier.getType() == TickRateModifierType.GLOBAL) {
                 i *= modifier.getTickRateMultiplier();

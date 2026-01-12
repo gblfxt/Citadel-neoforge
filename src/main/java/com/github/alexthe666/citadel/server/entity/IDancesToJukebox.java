@@ -1,6 +1,6 @@
 package com.github.alexthe666.citadel.server.entity;
 
-import com.github.alexthe666.citadel.Citadel;
+import com.github.alexthe666.citadel.server.message.CitadelNetwork;
 import com.github.alexthe666.citadel.server.message.DanceJukeboxMessage;
 import net.minecraft.core.BlockPos;
 
@@ -11,7 +11,7 @@ public interface IDancesToJukebox {
     void setJukeboxPos(BlockPos pos);
 
     default void onClientPlayMusicDisc(int entityId, BlockPos pos, boolean dancing) {
-        Citadel.sendMSGToServer(new DanceJukeboxMessage(entityId, dancing, pos));
+        CitadelNetwork.sendMSGToServer(new DanceJukeboxMessage(entityId, dancing, pos));
         this.setDancing(dancing);
         if (dancing) {
             this.setJukeboxPos(pos);
