@@ -6,10 +6,13 @@
   "refmap": "citadel.refmap.json",
   "mixins": [
     "BiomeConditionSourceAccessor",
+    "BiomeSourceMixin",
     "ChunkGeneratorMixin",
+    "ChunkStatusTasksMixin",
     "LevelMixin",
     "LivingEntityMixin",
     "MinecraftServerMixin",
+    "MultiNoiseBiomeSourceMixin",
     "NoiseBasedChunkGeneratorAccessor",
     "NoiseGeneratorSettingsMixin",
     "NodeEvaluatorAccessor",
